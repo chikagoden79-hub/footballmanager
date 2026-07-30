@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON PITCH — 5-a-side Football Manager</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="top-bar" class="top-bar" style="display:none;">
+  <span id="top-bar-season">Season 1</span>
+  <button class="btn btn-small" id="btn-autosim10">⏩ Auto-sim 10 seasons</button>
+</div>
+
+<div id="app">
+
+  <!-- ============ SCREEN: TITLE ============ -->
+  <section id="screen-title" class="screen active">
+    <div class="title-wrap">
+      <h1 class="logo">NEON<span>PITCH</span></h1>
+      <p class="tagline">Five against five. One league. One season.</p>
+      <button class="btn btn-primary" id="btn-new-career">New Career</button>
+      <button class="btn" id="btn-continue">Continue Season</button>
+      <p class="hint" id="continue-hint"></p>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: CLUB SETUP ============ -->
+  <section id="screen-setup" class="screen">
+    <header class="bar">
+      <h2>Club Setup</h2>
+      <span class="sub">Pick 5 players for your starting XI. The rest of the league is generated automatically.</span>
+    </header>
+
+    <div class="setup-grid">
+      <div class="panel">
+        <h3>Club Name</h3>
+        <input id="club-name" type="text" maxlength="18" placeholder="FC Midnight" />
+        <h3>Kit Colour</h3>
+        <div id="color-picker" class="color-picker"></div>
+      </div>
+
+      <div class="panel roster-panel">
+        <h3>Free Agents <span id="roster-count">(0 / 5)</span></h3>
+        <div id="agent-pool" class="agent-pool"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Your Starting XI</h3>
+        <div id="my-roster" class="my-roster"></div>
+        <button class="btn btn-primary" id="btn-start-league" disabled>Start Season</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: LEAGUE HUB ============ -->
+  <section id="screen-league" class="screen">
+    <header class="bar">
+      <h2 id="league-title">League</h2>
+      <span class="sub" id="league-round">Round 1</span>
+    </header>
+
+    <div id="rookie-banner" class="panel rookie-banner" style="display:none;">
+      <h3>Squad still learning to play together</h3>
+      <div class="progress-track"><div id="rookie-progress-fill" class="progress-fill"></div></div>
+      <span class="hint" id="rookie-progress-label">Training progress: 0%</span>
+    </div>
+
+    <div class="league-grid">
+      <div class="panel">
+        <h3>Standings</h3>
+        <table id="standings-table" class="table"></table>
+      </div>
+
+      <div class="panel">
+        <h3>Next Match</h3>
+        <div id="next-fixture" class="fixture-box"></div>
+        <button class="btn btn-primary" id="btn-play-match">Watch Match</button>
+        <button class="btn" id="btn-sim-match">Quick Simulate</button>
+      </div>
+
+      <div class="panel">
+        <h3>Season Log</h3>
+        <div id="season-log" class="log-box"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0;">Your Club <span style="text-transform:none; letter-spacing:0; color:var(--muted);">— click ⓘ for a player's ELO history</span></h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="hint" id="chemistry-label">Team chemistry: 30%</span>
+          <button class="btn btn-small" id="btn-rename-club">✎ Rename Club</button>
+          <button class="btn btn-small" id="btn-manage-squad">Manage Squad</button>
+        </div>
+      </div>
+      <div id="league-roster" class="agent-pool"></div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: SQUAD MANAGEMENT ============ -->
+  <section id="screen-squad" class="screen">
+    <header class="bar">
+      <h2>Squad Management</h2>
+      <span class="sub">Select a bench player, then a starter of the same position to substitute them in.</span>
+    </header>
+
+    <div class="league-grid" style="grid-template-columns: 1fr 1fr;">
+      <div class="panel">
+        <h3>Starting XI</h3>
+        <div id="squad-starters" class="my-roster"></div>
+      </div>
+      <div class="panel">
+        <h3>Bench <span id="squad-bench-count">(0 / 3)</span></h3>
+        <div id="squad-bench" class="my-roster"></div>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:16px;">
+      <button class="btn btn-primary" id="btn-squad-back">Back to League</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: MATCH ============ -->
+  <section id="screen-match" class="screen">
+    <header class="bar">
+      <h2 id="match-title">Match</h2>
+      <div class="scoreboard">
+        <span id="score-home-name"></span>
+        <span id="score-value">0 : 0</span>
+        <span id="score-away-name"></span>
+        <span id="match-clock">00:00</span>
+      </div>
+    </header>
+
+    <div class="match-grid">
+      <div style="position:relative;">
+        <canvas id="pitch" width="900" height="560"></canvas>
+        <div id="replay-banner" class="replay-banner" style="display:none;">▶ REPLAY · 0.5x</div>
+      </div>
+
+      <div class="panel match-sidebar">
+        <h3>Possession</h3>
+        <div class="possession-bar"><div id="poss-home" class="poss-fill"></div></div>
+        <div class="stat-row"><span id="poss-home-pct">50%</span><span id="poss-away-pct">50%</span></div>
+
+        <h3>Stats</h3>
+        <div class="stat-row"><span>Shots</span><span id="stat-shots">0 : 0</span></div>
+        <div class="stat-row"><span>Goals</span><span id="stat-goals">0 : 0</span></div>
+
+        <h3>Speed</h3>
+        <div class="controls-row">
+          <button class="btn btn-small" data-speed="0.1">0.1x</button>
+          <button class="btn btn-small" data-speed="0.5">0.5x</button>
+          <button class="btn btn-small" data-speed="1">1x</button>
+          <button class="btn btn-small" data-speed="2">2x</button>
+          <button class="btn btn-small" data-speed="4">4x</button>
+          <button class="btn btn-small" id="btn-pause">Pause</button>
+        </div>
+
+        <h3>Commentary</h3>
+        <div id="match-log" class="log-box small"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: MATCH RESULT ============ -->
+  <section id="screen-result" class="screen">
+    <div class="title-wrap">
+      <h2 id="result-headline">Full Time</h2>
+      <p class="tagline" id="result-score"></p>
+      <button class="btn btn-primary" id="btn-back-to-league">Back to League</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: CUP ============ -->
+  <section id="screen-cup" class="screen">
+    <header class="bar">
+      <h2>Season Cup</h2>
+      <span class="sub" id="cup-sub">The regular season's top 4 clubs play for the trophy</span>
+    </header>
+
+    <div class="league-grid">
+      <div class="panel">
+        <h3>Semi-finals</h3>
+        <div id="cup-semis" class="log-box"></div>
+      </div>
+      <div class="panel">
+        <h3>Final</h3>
+        <div id="cup-final" class="log-box"></div>
+      </div>
+      <div class="panel" style="text-align:center;">
+        <h3>Action</h3>
+        <div id="cup-status" style="margin-bottom:12px; font-size:14px;"></div>
+        <button class="btn btn-primary" id="btn-play-cup-match" style="display:none;">Play Match</button>
+        <button class="btn btn-primary" id="btn-cup-continue" style="display:none;">To Off-season</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: OFF-SEASON / TRANSFER WINDOW ============ -->
+  <section id="screen-offseason" class="screen">
+    <header class="bar">
+      <h2 id="offseason-title">Off-season</h2>
+      <span class="sub" id="offseason-sub"></span>
+    </header>
+
+    <div class="panel" style="margin-bottom:16px;">
+      <h3>Season Recap</h3>
+      <div id="season-recap"></div>
+    </div>
+
+    <div id="transfer-window" style="display:none;">
+      <div class="setup-grid">
+        <div class="panel">
+          <h3>Your Club</h3>
+          <div class="stat-row"><span>Budget</span><span id="tw-budget" style="color:var(--amber); font-weight:700;"></span></div>
+          <div id="tw-roster" class="my-roster"></div>
+          <h3 style="margin-top:10px;">Bench <span id="tw-bench-count">(0 / 3)</span></h3>
+          <div id="tw-bench" class="my-roster"></div>
+        </div>
+
+        <div class="panel roster-panel">
+          <h3>Transfer Market</h3>
+          <div id="tw-market" class="agent-pool"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Ready?</h3>
+          <p class="tagline" style="font-size:12px;">"Sign for XI" swaps in the weakest starter of that position. "Sign to Bench" adds squad depth without touching the XI.</p>
+          <button class="btn btn-primary" id="btn-finish-window">Start Next Season</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px;">
+        <h3>🔨 Auction House — star players, highest bid wins</h3>
+        <p class="tagline" style="font-size:12px; margin-top:-4px;">Every club in the league can bid. Placing a bid immediately triggers a response round from interested rivals.</p>
+        <div id="tw-auctions" class="agent-pool"></div>
+      </div>
+    </div>
+
+    <div id="offseason-plain" style="text-align:center; margin-top:20px;">
+      <button class="btn btn-primary" id="btn-next-season-plain">Start Next Season</button>
+    </div>
+  </section>
+
+</div>
+
+<div id="player-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <h2 id="pm-name">Player</h2>
+        <div class="sub" id="pm-role"></div>
+      </div>
+      <button class="btn btn-small" id="pm-close">✕ Close</button>
+    </div>
+    <div class="modal-attrs" id="pm-attrs"></div>
+    <h3>ELO by Season</h3>
+    <canvas id="pm-chart" width="480" height="160"></canvas>
+    <h3>Season-by-season Stats</h3>
+    <div style="max-height:200px; overflow-y:auto;">
+      <table class="table" id="pm-table"></table>
+    </div>
+  </div>
+</div>
+
+<script src="js/vector.js"></script>
+<script src="js/data.js"></script>
+<script src="js/economy.js"></script>
+<script src="js/ball.js"></script>
+<script src="js/player.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/match.js"></script>
+<script src="js/league.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
